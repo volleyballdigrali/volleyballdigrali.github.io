@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Side-out</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
 <meta name="theme-color" content="#17181b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,19 +29,19 @@
 /* Side-out: a volleyball word game. Guess the word in 6 tries: solve it and you score, miss it and they score. First to 5. */
 :root {
   --bg: #eef0f1; --surface: #ffffff; --ink: #18191c; --muted: #5f636a; --line: #d9dbde;
-  --head: #17181b; --head-ink: #f1f1f2; --accent: #c8102e; --gray: #8b9096; --court: #e9d9bd; --key: #eef0f1;
+  --head: #17181b; --head-ink: #f1f1f2; --accent: #c8102e; --gray: #8b9096; --court: #e9d9bd; --key: #eef0f1; --miss: #ffd84d; --miss-ink: #3a2e00;
   --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
   --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #111214; --surface: #1c1d20; --ink: #ececee; --muted: #9a9ea6; --line: #2f3135;
-          --head: #0b0b0c; --head-ink: #ececee; --accent: #e23a50; --gray: #8b9096; --court: #3a3326; --key: #2a2c30; color-scheme: dark; }
+          --head: #0b0b0c; --head-ink: #ececee; --accent: #e23a50; --gray: #8b9096; --court: #3a3326; --key: #2a2c30; --miss: #e0b92e; --miss-ink: #1d1700; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.45; }
 header { background: var(--head); color: var(--head-ink);
-         padding-block: calc(14px + env(safe-area-inset-top, 0px)) 14px;
+         padding-block: calc(14px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 14px;
          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
 header .in, main { max-width: 640px; margin: 0 auto; }
 header .in { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -58,7 +72,7 @@ canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 16 / 9; bor
 .keys button { font: inherit; font-weight: 700; font-size: 18px; text-transform: uppercase; padding: 10px 0; border-radius: 8px;
                border: 1px solid var(--line); background: var(--key); color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .keys button.hit { background: var(--ink); color: var(--surface); border-color: var(--ink); }
-.keys button.miss { background: transparent; color: var(--muted); text-decoration: line-through; }
+.keys button.miss { background: var(--miss); color: var(--miss-ink); border-color: var(--miss); }
 .keys button:disabled { cursor: default; }
 .keys button:focus-visible, .btn:focus-visible, select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }

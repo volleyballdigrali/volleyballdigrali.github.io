@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Get Home Base</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
 <meta name="theme-color" content="#17181b">
 <link rel="icon" href="../team/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +38,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.55; }
 header { background: var(--head); color: var(--head-ink);
-         padding-block: calc(24px + env(safe-area-inset-top, 0px)) 24px;
+         padding-block: calc(24px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 24px;
          padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 header .in, main { max-width: 760px; margin: 0 auto; }
 header a { color: var(--head-ink); opacity: .8; font-size: 15px; }

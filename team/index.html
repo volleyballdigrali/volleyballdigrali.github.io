@@ -10,6 +10,20 @@
 <meta name="apple-mobile-web-app-title" content="Team">
 <!-- "black": the iPhone keeps its own solid strip for the time and battery, and the page starts below it (some iPhones report the strip as 0 high, which put the header under the clock). -->
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
 <meta name="theme-color" content="#17181b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
@@ -20,12 +34,12 @@
 </head>
 <body>
 <!-- The volleyball intro (shared with the Volleyball Digrali page): plays first, before the password. Once per launch; tap to skip; off with Reduce Motion. -->
-<script src="../intro.js?v=1.14"></script>
+<script src="../intro.js?v=1.15"></script>
 <header class="top">
   <div class="top-in">
     <a class="home-link" id="home-link" href="../" hidden>‹ Home menu</a>
     <img class="club-logo" id="club-logo" alt="" hidden>
-    <div class="brand">Team <span class="ver" id="ver">v1.14</span></div>
+    <div class="brand">Team <span class="ver" id="ver">v1.15</span></div>
     <div class="team-name" id="team-name"></div>
   </div>
 </header>

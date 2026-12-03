@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Passer</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
+<meta name="theme-color" content="#17181b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="../team/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Passer: take serves and pass them to the setter. A 3 or 2 wins the rally, a 1 or an ace goes to them. First to 15. */
+:root {
+  --bg: #eef0f1; --surface: #ffffff; --ink: #18191c; --muted: #5f636a; --line: #d9dbde;
+  --head: #17181b; --head-ink: #f1f1f2; --accent: #c8102e;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111214; --surface: #1c1d20; --ink: #ececee; --muted: #9a9ea6; --line: #2f3135;
+          --head: #0b0b0c; --head-ink: #ececee; --accent: #e23a50; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.45; }
+header { background: var(--head); color: var(--head-ink);
+         padding-block: calc(14px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 14px;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header .in, main { max-width: 520px; margin: 0 auto; }
+header .in { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header a { color: var(--head-ink); text-decoration: none; font-weight: 600; font-size: 15px; padding: 6px 10px;
+           border: 1px solid color-mix(in srgb, var(--head-ink) 35%, transparent); border-radius: 8px; }
+h1 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+main { padding-block: 12px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+       display: grid; gap: 10px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; background: var(--head); color: var(--head-ink);
+         border-radius: 14px; padding: 8px 16px; }
+.side { display: grid; gap: 2px; }
+.side.them { text-align: right; }
+.side span { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.side b { font-family: var(--font-display); font-size: 38px; line-height: 1; font-variant-numeric: tabular-nums; }
+.to { font-size: 13px; opacity: .7; text-align: center; }
+.court { position: relative; }
+canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 9 / 13; border-radius: 12px; touch-action: none; cursor: ew-resize; }
+.overlay { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; padding: 20px;
+           background: color-mix(in srgb, var(--head) 72%, transparent); color: var(--head-ink); border-radius: 12px; }
+.overlay[hidden] { display: none; }
+.overlay h2 { margin: 0; font-family: var(--font-display); font-size: 34px; text-transform: uppercase; letter-spacing: .03em; }
+.overlay p { margin: 0; max-width: 32ch; }
+.status { text-align: center; min-height: 24px; font-weight: 600; margin: 0; }
+.tally { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; font-size: 13px; color: var(--muted); }
+.tally b { display: block; font-family: var(--font-display); font-size: 22px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.btn { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; border: 0;
+       background: var(--accent); color: #fff; border-radius: 10px; padding: 10px 22px; cursor: pointer; justify-self: center; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.how { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="../">‹ Home menu</a>
+  <h1>Passer</h1>
+</div></header>
+
+<main>
+  <section class="score" aria-label="Score">
+    <div class="side"><span>You</span><b id="s-you">0</b></div>
+    <div class="to">First to 15</div>
+    <div class="side them"><span>Them</span><b id="s-them">0</b></div>
+  </section>
+
+  <div class="court">
+    <canvas id="court" width="450" height="650" aria-label="The court: move your passer left and right to take the serve"></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="o-title">Passer</h2>
+      <p id="o-text">Move your passer left and right to get your platform under the serve. Pass it to the setter: a 3 or 2 wins the rally.</p>
+      <button class="btn" type="button" id="start">Start</button>
+    </div>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <section class="tally" aria-label="Your passes">
+    <div><b id="t3">0</b>3s</div><div><b id="t2">0</b>2s</div><div><b id="t1">0</b>1s</div><div><b id="t0">0</b>Aces</div><div><b id="tavg">–</b>Average</div>
+  </section>
+  <p class="how">Drag anywhere on the court (or use the arrow keys) to move your passer. Take the ball on the middle of your platform for a 3. Floaters wobble and drift late; jump serves come in fast. First to 15 wins.</p>
+</main>
+
+<script>
+(() => {
+  const TO = 15, $ = id => document.getElementById(id);
+  const cv = $("court"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const css = k => getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+  // Court layout, looking down from above: the net across the top, our court below it.
+  const NET = 92, END = H - 34, SIDE = 30, ATTACK = NET + (END - NET) / 3;
+  const PY = END - 70;                         // the passer's platform line
+  const TARGET = { x: W * 0.64, y: NET + 44 }; // where the setter wants the ball
+  const HALF = 38;                             // half the width of the platform
+  let you = 0, them = 0, tally = [0, 0, 0, 0], playing = false, paused = false;
+  let px = W / 2, goal = W / 2, keys = { l: false, r: false };
+  let serve = null, pass = null, wait = 0, rallies = 0, last = 0, flash = null;
+
+  // ---------- drawing ----------
+  const COL = () => ({ red: css("--accent") || "#c8102e", ink: "#17181b", gray: "#8b9096", white: "#ffffff",
+                       floor: "#d9b98a", floor2: "#cfae7e", out: "#5c6670" });
+  function courtDraw() {
+    const c = COL();
+    g.fillStyle = c.out; g.fillRect(0, 0, W, H);
+    g.fillStyle = c.floor; g.fillRect(SIDE, NET, W - 2 * SIDE, END - NET);
+    g.fillStyle = c.floor2; for (let x = SIDE; x < W - SIDE; x += 26) g.fillRect(x, NET, 2, END - NET);   // floorboards
+    g.fillStyle = "#3b434b"; g.fillRect(SIDE, 0, W - 2 * SIDE, NET);                                    // their side, in shadow
+    g.strokeStyle = c.white; g.lineWidth = 4; g.strokeRect(SIDE, NET - 200, W - 2 * SIDE, END - NET + 200);
+    g.beginPath(); g.moveTo(SIDE, ATTACK); g.lineTo(W - SIDE, ATTACK); g.stroke();
+    // the net
+    g.fillStyle = c.white; g.fillRect(SIDE - 10, NET - 5, W - 2 * SIDE + 20, 8);
+    g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 1;
+    for (let x = SIDE - 10; x < W - SIDE + 10; x += 9) { g.beginPath(); g.moveTo(x, NET - 5); g.lineTo(x + 4, NET + 3); g.stroke(); }
+    g.fillStyle = c.red; g.fillRect(SIDE - 4, NET - 9, 6, 16); g.fillRect(W - SIDE - 2, NET - 9, 6, 16);   // antennas
+    // the setter's target
+    g.setLineDash([6, 6]); g.strokeStyle = c.red; g.lineWidth = 3; g.beginPath(); g.arc(TARGET.x, TARGET.y, 26, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.fillStyle = c.red; g.font = "600 13px Barlow, sans-serif"; g.textAlign = "center"; g.fillText("SETTER", TARGET.x, TARGET.y + 44);
+  }
+  function person(x, y, color, facing = 1, arms = 0) {   // a player seen from above: shoulders, head, and arms out front
+    const c = COL();
+    g.save(); g.translate(x, y);
+    g.fillStyle = color; g.beginPath(); g.ellipse(0, 0, 24, 13, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = c.ink; g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill();
+    if (arms) { g.strokeStyle = c.ink; g.lineWidth = 7; g.lineCap = "round";
+      g.beginPath(); g.moveTo(-14, -6 * facing); g.lineTo(-HALF + 10, -24 * facing); g.moveTo(14, -6 * facing); g.lineTo(HALF - 10, -24 * facing); g.stroke();
+      g.fillStyle = c.white; g.strokeStyle = c.ink; g.lineWidth = 2;
+      g.beginPath(); g.roundRect ? g.roundRect(-HALF, -32 * facing - 4, HALF * 2, 8, 4) : g.rect(-HALF, -32 * facing - 4, HALF * 2, 8); g.fill(); g.stroke();
+      g.fillStyle = c.red; g.fillRect(-3, -32 * facing - 4, 6, 8); }   // the sweet spot
+    g.restore();
+  }
+  function ball(x, y, h, spin) {   // h: height above the floor, drawn as size and a shadow
+    const c = COL(), r = 11 + h * 9;
+    g.fillStyle = "rgba(0,0,0,.25)"; g.beginPath(); g.ellipse(x + h * 14, y + h * 22, 11, 7, 0, 0, Math.PI * 2); g.fill();
+    g.save(); g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fillStyle = c.white; g.fill(); g.clip(); g.translate(x, y); g.rotate(spin);
+    g.fillStyle = c.red; g.beginPath(); g.ellipse(-r * .35, 0, r * .28, r * 1.1, .5, 0, Math.PI * 2); g.fill();
+    g.fillStyle = c.gray; g.beginPath(); g.ellipse(r * .45, 0, r * .25, r * 1.1, -.4, 0, Math.PI * 2); g.fill();
+    g.restore(); g.strokeStyle = c.ink; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+  }
+  function draw() {
+    const c = COL();
+    courtDraw();
+    if (serve) person(serve.sx, 34, c.gray, -1);
+    person(px, PY + 32, c.red, 1, 1);
+    if (serve && !pass) ball(serve.x, serve.y, serve.h, serve.spin);
+    if (pass) { ball(pass.x, pass.y, pass.h, pass.spin);
+      if (pass.mark && pass.t >= 1) { g.strokeStyle = c.ink; g.lineWidth = 3; for (const d of [-1, 1]) { g.beginPath(); g.moveTo(pass.x + d * 16, pass.y + 14); g.lineTo(pass.x + d * 26, pass.y + 6); g.stroke(); } } }
+    if (flash) { g.globalAlpha = Math.max(0, 1 - flash.t * flash.t);   // a rating card on the attack line, clear of the ball's path
+      const cx = flash.good ? SIDE + 92 : W - SIDE - 92, cy = ATTACK + 70;
+      g.fillStyle = "rgba(23,24,27,.88)"; g.beginPath(); g.roundRect ? g.roundRect(cx - 78, cy - 58, 156, 104, 14) : g.rect(cx - 78, cy - 58, 156, 104); g.fill();
+      g.fillStyle = flash.good ? c.white : "#ff6b7d"; g.textAlign = "center";
+      g.font = "700 58px Barlow Condensed, sans-serif"; g.fillText(flash.text, cx, cy + 8);
+      g.font = "600 15px Barlow, sans-serif"; g.fillStyle = c.white; g.fillText(flash.sub, cx, cy + 34); g.globalAlpha = 1; }
+  }
+
+  // ---------- serves ----------
+  function newServe() {
+    rallies++;
+    const level = Math.min(1, (you + them) / 22);                       // gets harder as the set goes on
+    const jump = (you + them) >= 4 && Math.random() < 0.15 + level * 0.45;
+    const sx = SIDE + 30 + Math.random() * (W - 2 * SIDE - 60);
+    const land = SIDE + 26 + Math.random() * (W - 2 * SIDE - 52);
+    const dur = jump ? 1.05 - level * 0.25 : 1.9 - level * 0.6;         // seconds from contact to the passer
+    const drift = jump ? 0 : (Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 22 * (0.5 + level)) : 0);
+    serve = { sx, x: sx, y: 34, h: 0.6, land, drift, jump, dur, t: 0, spin: 0, wob: jump ? 0 : 5 + level * 6 };
+    pass = null;
+    $("status").textContent = jump ? "Jump serve!" : drift ? "Floater: watch it move." : "Serve.";
+  }
+  function rate(dx) { const a = Math.abs(dx); return a <= 9 ? 3 : a <= 22 ? 2 : a <= HALF + 4 ? 1 : 0; }
+  function contact() {
+    const dx = serve.x - px, r = rate(dx);
+    tally[r === 0 ? 3 : 3 - r]++;
+    let tx, ty, mark = false;
+    if (r === 3) { tx = TARGET.x; ty = TARGET.y; }
+    else if (r === 2) { const a = Math.random() * Math.PI * 2; tx = TARGET.x + Math.cos(a) * 50; ty = TARGET.y + 30 + Math.abs(Math.sin(a)) * 40; }
+    else if (r === 1) { tx = dx > 0 ? W - 6 : 6; ty = PY - 120 - Math.random() * 120; }
+    else { tx = serve.x + (serve.x - serve.sx) * 0.12; ty = END + 18; mark = true; }
+    pass = { x0: serve.x, y0: serve.y, x: serve.x, y: serve.y, h: 0.1, tx, ty, t: 0, dur: r === 0 ? 0.35 : 0.85, spin: 0, mark, r };
+    if (r >= 2) you++; else them++;
+    const words = { 3: ["3", "Perfect pass!"], 2: ["2", "Good pass. Point you."], 1: ["1", "Shanked. Point them."], 0: ["ACE", "Point them."] }[r];
+    flash = { text: words[0], sub: words[1], t: 0, good: r >= 2 };
+    $("status").textContent = words[1];
+    score();
+  }
+  function score() {
+    $("s-you").textContent = you; $("s-them").textContent = them;
+    $("t3").textContent = tally[0]; $("t2").textContent = tally[1]; $("t1").textContent = tally[2]; $("t0").textContent = tally[3];
+    const n = tally.reduce((a, b) => a + b, 0);
+    $("tavg").textContent = n ? ((tally[0] * 3 + tally[1] * 2 + tally[2]) / n).toFixed(2) : "–";
+  }
+
+  // ---------- loop ----------
+  function step(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (playing && !paused) {
+      if (keys.l) goal -= 340 * dt; if (keys.r) goal += 340 * dt;
+      goal = Math.max(SIDE + HALF - 20, Math.min(W - SIDE - HALF + 20, goal));
+      px += (goal - px) * Math.min(1, dt * 18);                         // quick, but not instant
+      if (flash) { flash.t += dt / 1.1; if (flash.t >= 1) flash = null; }
+      if (serve && !pass) {
+        const s = serve; s.t += dt / s.dur; const t = Math.min(1, s.t);
+        const late = t > 0.62 ? (t - 0.62) / 0.38 : 0;                  // a floater drifts late in its flight
+        s.x = s.sx + (s.land - s.sx) * t + s.drift * late * late + Math.sin(t * 14) * s.wob * (1 - t);
+        s.y = 34 + (PY - 34) * (s.jump ? t * t * 0.35 + t * 0.65 : t);
+        s.h = s.jump ? 0.7 * (1 - t) : 0.6 + Math.sin(t * Math.PI) * 0.7 - t * 0.6;
+        s.spin += dt * (s.jump ? 14 : 1.5);
+        if (t >= 1) contact();
+      } else if (pass) {
+        const p = pass; p.t = Math.min(1, p.t + dt / p.dur); const t = p.t;
+        p.x = p.x0 + (p.tx - p.x0) * t; p.y = p.y0 + (p.ty - p.y0) * t;
+        p.h = p.mark ? 0.1 * (1 - t) : Math.sin(t * Math.PI) * 1.1 + 0.05;
+        p.spin += dt * 4;
+        if (t >= 1) { wait += dt; if (wait > 0.9) { wait = 0; if (you >= TO || them >= TO) end(); else newServe(); } }
+      }
+    }
+    draw(); requestAnimationFrame(step);
+  }
+  function start() {
+    you = 0; them = 0; tally = [0, 0, 0, 0]; rallies = 0; flash = null; score();
+    $("overlay").hidden = true; playing = true; paused = false; px = goal = W / 2; newServe(); cv.focus?.();
+  }
+  function end() {
+    playing = false; serve = null; pass = null;
+    const n = tally.reduce((a, b) => a + b, 0), avg = n ? (tally[0] * 3 + tally[1] * 2 + tally[2]) / n : 0;
+    $("o-title").textContent = you >= TO ? "You win!" : "They win";
+    $("o-text").textContent = `${you >= TO ? you + "–" + them : them + "–" + you}. Your passing average was ${avg.toFixed(2)} with ${tally[0]} perfect passes and ${tally[3]} aces against you.`;
+    $("start").textContent = "Play again"; $("overlay").hidden = false; $("start").focus();
+    $("status").textContent = you >= TO ? `You win ${you}–${them}!` : `They win ${them}–${you}.`;
+  }
+
+  // ---------- controls ----------
+  function toCanvasX(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) * (W / r.width); }
+  cv.addEventListener("pointerdown", e => { goal = toCanvasX(e); cv.setPointerCapture?.(e.pointerId); });
+  cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !e.buttons) { goal = toCanvasX(e); return; } if (e.buttons || e.pointerType !== "mouse") goal = toCanvasX(e); });
+  addEventListener("keydown", e => { if (e.key === "ArrowLeft") { keys.l = true; e.preventDefault(); } if (e.key === "ArrowRight") { keys.r = true; e.preventDefault(); }
+    if ((e.key === "Enter" || e.key === " ") && !playing) { start(); e.preventDefault(); } });
+  addEventListener("keyup", e => { if (e.key === "ArrowLeft") keys.l = false; if (e.key === "ArrowRight") keys.r = false; });
+  document.addEventListener("visibilitychange", () => { paused = document.hidden; last = performance.now(); });
+  $("start").onclick = start;
+  score(); requestAnimationFrame(t => { last = t; step(t); });
+  window.__passer = { get state() { return { you, them, tally: [...tally], playing, px, serve: serve && { x: serve.x, land: serve.land, t: serve.t } }; },
+                      moveTo(x) { goal = px = x; }, start, finishServe() { if (serve) serve.t = 0.999; } };   // for testing
+})();
+</script>
+</body>
+</html>

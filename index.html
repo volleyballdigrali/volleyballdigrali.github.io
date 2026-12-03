@@ -5,6 +5,20 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Volleyball Digrali</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
 <meta name="theme-color" content="#17181b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -31,7 +45,7 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
 header { background: var(--head); color: var(--head-ink);
-         padding-block: calc(28px + env(safe-area-inset-top, 0px)) 28px;
+         padding-block: calc(28px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 28px;
          padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 header .in, main { max-width: 760px; margin: 0 auto; }
 h1 { margin: 0; font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: .02em;
@@ -68,11 +82,11 @@ main { padding-block: 24px 48px; padding-left: max(20px, env(safe-area-inset-lef
 </head>
 <body>
 <!-- Intro: a volleyball flies at you and bursts (once per launch; tap to skip; off with Reduce Motion). Loaded first so the page never flashes before it. -->
-<script src="intro.js?v=1.14"></script>
+<script src="intro.js?v=1.15"></script>
 <header>
   <div class="in">
     <h1 id="title" title="Tap to see the intro again">Volleyball Digrali</h1>
-    <p>Simple stat trackers for practice and tryouts. <span class="ver" id="ver">v1.9</span></p>
+    <p>Simple stat trackers for practice and tryouts. <span class="ver" id="ver">v1.11</span></p>
   </div>
 </header>
 
@@ -88,14 +102,6 @@ main { padding-block: 24px 48px; padding-left: max(20px, env(safe-area-inset-lef
     </div>
     <span class="go">Open</span>
   </a>
-  <a class="tool" href="game/">
-    <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317181b%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2227%22%20r%3D%2215%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M22%2018c6%204%208%2012%206%2020M42%2018c-6%204-8%2012-6%2020%22%20stroke%3D%22%238b9096%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M14%2050h8M26%2050h8M38%2050h8M50%2050h4%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" alt="">
-    <div>
-      <h2>Side-out</h2>
-      <p>A quick word game for coaches: guess the word in 6 tries to win the rally. First to 5.</p>
-    </div>
-    <span class="go">Play</span>
-  </a>
   <a class="tool" href="home-base/">
     <img src="team/icon.png" alt="">
     <div>
@@ -103,6 +109,14 @@ main { padding-block: 24px 48px; padding-left: max(20px, env(safe-area-inset-lef
       <p>Optional program for your PC: the club's master database, every coach's data merged, and season reports. Setup steps and downloads.</p>
     </div>
     <span class="go">Get it</span>
+  </a>
+  <a class="tool" href="passer/">
+    <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%228%22%20y%3D%2214%22%20width%3D%2248%22%20height%3D%223%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2228%22%20r%3D%227%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2216%22%20y%3D%2244%22%20width%3D%2230%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2229%22%20y%3D%2244%22%20width%3D%224%22%20height%3D%226%22%20fill%3D%22%23c8102e%22/%3E%3C/svg%3E" alt="">
+    <div>
+      <h2>Passer</h2>
+      <p>A quick passing game: move your passer under the serve and pass it to the setter. First to 15.</p>
+    </div>
+    <span class="go">Play</span>
   </a>
 
 
