@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rally Ball</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
+<meta name="theme-color" content="#17181b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="../team/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Rally Ball: an original volleyball pinball table in the club colours. Three balls, flippers, bumpers, ACE targets. */
+:root {
+  --bg: #eef0f1; --surface: #ffffff; --ink: #18191c; --muted: #5f636a; --line: #d9dbde;
+  --head: #17181b; --head-ink: #f1f1f2; --accent: #c8102e;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111214; --surface: #1c1d20; --ink: #ececee; --muted: #9a9ea6; --line: #2f3135;
+          --head: #0b0b0c; --head-ink: #ececee; --accent: #e23a50; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { overscroll-behavior: none; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.45;
+       -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+header { background: var(--head); color: var(--head-ink);
+         padding-block: calc(12px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 12px;
+         padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header .in, main { max-width: 480px; margin: 0 auto; }
+header .in { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+header a { color: var(--head-ink); text-decoration: none; font-weight: 600; font-size: 15px; padding: 6px 10px;
+           border: 1px solid color-mix(in srgb, var(--head-ink) 35%, transparent); border-radius: 8px; }
+h1 { margin: 0; font-family: var(--font-display); font-size: 30px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; }
+main { padding-block: 10px 32px; padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px));
+       display: grid; gap: 8px; }
+.score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; background: var(--head); color: var(--head-ink);
+         border-radius: 14px; padding: 8px 14px; }
+.score div { display: grid; gap: 0; }
+.score span { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .75; }
+.score b { font-family: var(--font-display); font-size: 30px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.score .mid { text-align: center; } .score .right { text-align: right; }
+.table { position: relative; }
+canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 450 / 700; border-radius: 14px; touch-action: none; background: #17181b; }
+.overlay { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; padding: 20px;
+           background: rgba(23,24,27,.78); color: #f1f1f2; border-radius: 14px; }
+.overlay[hidden] { display: none; }
+.overlay h2 { margin: 0; font-family: var(--font-display); font-size: 36px; text-transform: uppercase; letter-spacing: .03em; }
+.overlay p { margin: 0; max-width: 30ch; justify-self: center; }
+.btn { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .04em; text-transform: uppercase; border: 0;
+       background: var(--accent); color: #fff; border-radius: 10px; padding: 10px 24px; cursor: pointer; justify-self: center; }
+.btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.status { text-align: center; min-height: 24px; font-weight: 600; margin: 0; }
+.how { color: var(--muted); font-size: 14px; margin: 0; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a href="../games/">‹ Games</a>
+  <h1>Rally Ball</h1>
+</div></header>
+
+<main>
+  <section class="score" aria-label="Score">
+    <div><span>Score</span><b id="score">0</b></div>
+    <div class="mid"><span>Ball</span><b id="ball">1</b></div>
+    <div class="right"><span>Best</span><b id="best">0</b></div>
+  </section>
+  <div class="table">
+    <canvas id="tbl" width="450" height="700" aria-label="Pinball table. Tap the left or right side to flip."></canvas>
+    <div class="overlay" id="overlay">
+      <h2 id="o-title">Rally Ball</h2>
+      <p id="o-text">Tap and hold the left or right side of the table to flip. Hold anywhere to pull the plunger, then let go to launch. Three balls.</p>
+      <button class="btn" type="button" id="start">Start</button>
+    </div>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <p class="how">Hit the volleyball bumpers, knock down the <b>A C E</b> targets for a bonus multiplier, and roll through the <b>Setter</b> lane. All three bumpers in a row is a <b>Kill</b>. Lose a ball in the first few seconds and you get it back once: that's a <b>Side-out</b>. On a computer: Z or ← and / or → to flip, Space to launch.</p>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const cv = $("tbl"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  const R = 9, GRAV = 1150, MAXV = 1500, SUB = 8;
+  const RED = "#c8102e", INK = "#17181b", GRAY = "#8b9096", WHITE = "#ffffff", FLOOR = "#2a2c30", COURT = "#3a2f24";
+
+  // ---------- the table (an original layout) ----------
+  const walls = [];          // segments: [x1, y1, x2, y2, bounce]
+  const poly = (pts, e = 0.55) => { for (let i = 0; i < pts.length - 1; i++) walls.push([...pts[i], ...pts[i + 1], e]); };
+  poly([[20, 690], [20, 140], [42, 82], [96, 44], [180, 26], [270, 26], [350, 44], [404, 80], [430, 132], [430, 690]]);   // outer shell
+  poly([[400, 690], [400, 214]]);                                    // the plunger lane's inner wall
+  poly([[20, 520], [118, 600]]); poly([[400, 520], [302, 600]]);     // the guides down to the flippers
+  poly([[64, 430], [96, 512]], 1.15); poly([[356, 430], [324, 512]], 1.15);   // slingshots: a little extra kick
+  const bumpers = [{ x: 140, y: 236, r: 26 }, { x: 280, y: 236, r: 26 }, { x: 210, y: 326, r: 26 }].map(b => ({ ...b, lit: 0 }));
+  const targets = [{ x: 156, label: "A" }, { x: 202, label: "C" }, { x: 248, label: "E" }].map(t => ({ ...t, y: 116, w: 30, down: false, lit: 0 }));
+  const lane = { x: 74, y: 178, r: 20, lit: 0 };                    // the Setter rollover
+  const flippers = [
+    { px: 118, py: 600, len: 78, rest: 0.48, up: -0.42, a: 0.48, w: 0, on: false, side: 1 },
+    { px: 302, py: 600, len: 78, rest: 0.48, up: -0.42, a: 0.48, w: 0, on: false, side: -1 },
+  ];
+  const tip = f => [f.px + Math.cos(f.a) * f.len * f.side, f.py + Math.sin(f.a) * f.len];
+
+  // ---------- game state ----------
+  let ball = null, balls = 3, score = 0, mult = 1, best = 0, playing = false, saved = false, launchedAt = 0, charge = 0, charging = false;
+  let killSeq = new Set(), killAt = 0, msg = null, last = 0, still = 0;
+  try { best = +localStorage.getItem("vbd-rallyball-best") || 0; } catch {}
+
+  function say(text) { msg = { text, t: 0 }; $("status").textContent = text; }
+  function add(n) { score += n * mult; }
+  function hud() { $("score").textContent = score.toLocaleString(); $("ball").textContent = playing ? Math.min(3, 4 - balls) : "–"; $("best").textContent = best.toLocaleString(); }
+  function newBall() { ball = { x: 415, y: 660, vx: 0, vy: 0, inLane: true }; charge = 0; }
+
+  // ---------- physics ----------
+  function hitSegment(x1, y1, x2, y2, e, sv) {
+    const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+    let t = ((ball.x - x1) * dx + (ball.y - y1) * dy) / L; t = Math.max(0, Math.min(1, t));
+    const cx = x1 + dx * t, cy = y1 + dy * t, ox = ball.x - cx, oy = ball.y - cy, d = Math.hypot(ox, oy);
+    if (d >= R || d === 0) return false;
+    const nx = ox / d, ny = oy / d; ball.x = cx + nx * R; ball.y = cy + ny * R;
+    const svx = sv ? sv(cx, cy)[0] : 0, svy = sv ? sv(cx, cy)[1] : 0;
+    const rvx = ball.vx - svx, rvy = ball.vy - svy, vn = rvx * nx + rvy * ny;
+    if (vn < 0) { ball.vx -= (1 + e) * vn * nx; ball.vy -= (1 + e) * vn * ny; }
+    return true;
+  }
+  function stepPhysics(dt) {
+    for (const f of flippers) {                                   // flippers swing fast up, a bit slower down
+      const goal = f.on ? f.up : f.rest, sp = (f.on ? 26 : 16) * dt, old = f.a;
+      f.a = f.a < goal ? Math.min(goal, f.a + sp) : Math.max(goal, f.a - sp); f.w = (f.a - old) / dt;
+    }
+    if (!ball) return;
+    if (ball.inLane && ball.vy === 0 && ball.y >= 650) { ball.x = 415; ball.y = 660; return; }   // resting on the plunger
+    ball.vy += GRAV * dt;
+    const sp = Math.hypot(ball.vx, ball.vy); if (sp > MAXV) { ball.vx *= MAXV / sp; ball.vy *= MAXV / sp; }
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    if (ball.inLane && ball.x < 400) ball.inLane = false;
+    if (ball.inLane && ball.y > 660) { ball.y = 660; ball.vy = 0; ball.vx = 0; }
+    for (const w of walls) hitSegment(...w);
+    for (const f of flippers) {
+      const [tx, ty] = tip(f);
+      if (hitSegment(f.px, f.py, tx, ty, 0.25, (x, y) => [-f.w * (y - f.py), f.w * (x - f.px)])) {}
+    }
+    for (const b of bumpers) {
+      const ox = ball.x - b.x, oy = ball.y - b.y, d = Math.hypot(ox, oy);
+      if (d < b.r + R) { const nx = ox / d, ny = oy / d; ball.x = b.x + nx * (b.r + R); ball.y = b.y + ny * (b.r + R);
+        const vn = ball.vx * nx + ball.vy * ny; ball.vx -= 2 * vn * nx; ball.vy -= 2 * vn * ny; ball.vx += nx * 420; ball.vy += ny * 420;
+        if (b.lit <= 0) { add(100); b.lit = 0.25; killSeq.add(b); if (killSeq.size === 1) killAt = performance.now();
+          if (killSeq.size === 3) { if (performance.now() - killAt < 4000) { add(2000); say("KILL! +2,000"); } killSeq.clear(); } } }
+    }
+    for (const t of targets) if (!t.down) {
+      if (hitSegment(t.x - t.w / 2, t.y, t.x + t.w / 2, t.y, 0.5) || hitSegment(t.x - t.w / 2, t.y + 6, t.x + t.w / 2, t.y + 6, 0.5)) {
+        t.down = true; add(250); say(`${t.label}!`);
+        if (targets.every(x => x.down)) { add(1000); mult = Math.min(5, mult + 1); say(`ACE! Bonus ×${mult}`); setTimeout(() => targets.forEach(x => x.down = false), 900); }
+      }
+    }
+    if (Math.hypot(ball.x - lane.x, ball.y - lane.y) < lane.r && lane.lit <= 0) { add(500); lane.lit = 1.2; say("Setter lane! +500"); }
+    if (ball.y > H + 30) drain();
+  }
+  function drain() {
+    const early = performance.now() - launchedAt < 8000;
+    if (early && !saved) { saved = true; say("Side-out! Ball returned."); newBall(); return; }
+    balls--; mult = 1; killSeq.clear();
+    if (balls <= 0) { over(); return; }
+    say(`Ball ${4 - balls}.`); newBall();
+  }
+  function launch() {
+    if (!ball || !ball.inLane || ball.vy !== 0) return;
+    ball.vy = -(820 + Math.min(1, charge) * 560); launchedAt = performance.now(); charge = 0; charging = false;
+  }
+
+  // ---------- drawing ----------
+  function draw() {
+    g.fillStyle = INK; g.fillRect(0, 0, W, H);
+    // the playfield, with a volleyball court painted on it
+    g.save(); g.beginPath(); g.moveTo(walls[0][0], walls[0][1]); for (const w of walls.slice(0, 9)) g.lineTo(w[2], w[3]); g.closePath(); g.clip();
+    g.fillStyle = FLOOR; g.fillRect(0, 0, W, H);
+    g.fillStyle = COURT; g.fillRect(56, 150, 308, 400);
+    g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 3; g.strokeRect(56, 150, 308, 400);
+    g.beginPath(); g.moveTo(56, 283); g.lineTo(364, 283); g.moveTo(56, 417); g.lineTo(364, 417); g.stroke();
+    g.fillStyle = WHITE; g.fillRect(44, 347, 332, 6); g.fillStyle = RED; g.fillRect(40, 340, 8, 20); g.fillRect(372, 340, 8, 20);   // the net and antennas
+    g.restore();
+    // walls
+    g.strokeStyle = GRAY; g.lineWidth = 5; g.lineCap = "round";
+    for (const w of walls) { g.strokeStyle = w[4] > 1 ? RED : GRAY; g.lineWidth = w[4] > 1 ? 7 : 5; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(w[2], w[3]); g.stroke(); }
+    // the Setter lane
+    g.strokeStyle = lane.lit > 0 ? RED : "rgba(255,255,255,.5)"; g.lineWidth = 3; g.setLineDash([5, 5]);
+    g.beginPath(); g.arc(lane.x, lane.y, lane.r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.fillStyle = lane.lit > 0 ? RED : "rgba(255,255,255,.7)"; g.font = "600 12px Barlow, sans-serif"; g.textAlign = "center"; g.fillText("SETTER", lane.x, lane.y + 36);
+    // ACE targets
+    for (const t of targets) { g.fillStyle = t.down ? "rgba(200,16,46,.35)" : WHITE; g.fillRect(t.x - t.w / 2, t.y, t.w, 8);
+      g.fillStyle = t.down ? RED : "rgba(255,255,255,.85)"; g.font = "700 20px Barlow Condensed, sans-serif"; g.fillText(t.label, t.x, t.y - 6); }
+    // bumpers: volleyballs
+    for (const b of bumpers) {
+      g.save(); g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fillStyle = WHITE; g.fill(); g.clip();
+      g.fillStyle = RED; g.beginPath(); g.ellipse(b.x - b.r * .35, b.y, b.r * .28, b.r * 1.1, .5, 0, Math.PI * 2); g.fill();
+      g.fillStyle = GRAY; g.beginPath(); g.ellipse(b.x + b.r * .45, b.y, b.r * .25, b.r * 1.1, -.4, 0, Math.PI * 2); g.fill(); g.restore();
+      g.strokeStyle = b.lit > 0 ? RED : INK; g.lineWidth = b.lit > 0 ? 6 : 3; g.beginPath(); g.arc(b.x, b.y, b.r + (b.lit > 0 ? 3 : 0), 0, Math.PI * 2); g.stroke();
+    }
+    // flippers
+    for (const f of flippers) { const [tx, ty] = tip(f);
+      g.strokeStyle = RED; g.lineWidth = 16; g.lineCap = "round"; g.beginPath(); g.moveTo(f.px, f.py); g.lineTo(tx, ty); g.stroke();
+      g.fillStyle = WHITE; g.beginPath(); g.arc(f.px, f.py, 5, 0, Math.PI * 2); g.fill(); }
+    // plunger
+    const pull = charging ? Math.min(1, charge) * 26 : 0;
+    g.fillStyle = GRAY; g.fillRect(406, 672 + pull, 18, 24);
+    if (ball && ball.inLane && ball.vy === 0) { g.fillStyle = "rgba(255,255,255,.75)"; g.font = "600 11px Barlow, sans-serif"; g.fillText("HOLD", 415, 640); }
+    // the ball
+    if (ball) { g.fillStyle = WHITE; g.beginPath(); g.arc(ball.x, ball.y + (ball.inLane && charging ? pull : 0), R, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = RED; g.lineWidth = 3; g.beginPath(); g.arc(ball.x, ball.y + (ball.inLane && charging ? pull : 0), R - 3, -0.6, 1.2); g.stroke(); }
+    // the bonus multiplier
+    if (mult > 1) { g.fillStyle = RED; g.font = "700 22px Barlow Condensed, sans-serif"; g.textAlign = "center"; g.fillText(`×${mult}`, 210, 470); }
+    if (msg && msg.t < 1) { g.globalAlpha = 1 - msg.t; g.fillStyle = WHITE; g.font = "700 30px Barlow Condensed, sans-serif"; g.textAlign = "center"; g.fillText(msg.text, 210, 400); g.globalAlpha = 1; }
+  }
+
+  // ---------- loop ----------
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000 || 0); last = now;
+    if (playing && !document.hidden) {
+      if (charging) charge += dt * 1.2;
+      for (let i = 0; i < SUB; i++) stepPhysics(dt / SUB);
+      for (const b of bumpers) b.lit -= dt; lane.lit -= dt; if (msg) msg.t += dt / 1.6;
+      if (ball && !ball.inLane && Math.hypot(ball.vx, ball.vy) < 15 && ball.y < 560) { still += dt; if (still > 2) { ball.vx += (Math.random() - .5) * 300; ball.vy -= 300; still = 0; } } else still = 0;
+      hud();
+    }
+    draw(); requestAnimationFrame(frame);
+  }
+  function start() {
+    score = 0; balls = 3; mult = 1; saved = false; killSeq.clear(); targets.forEach(t => t.down = false);
+    playing = true; $("overlay").hidden = true; newBall(); say("Ball 1. Hold to pull the plunger."); hud();
+  }
+  function over() {
+    playing = false; ball = null;
+    const record = score > best; if (record) { best = score; try { localStorage.setItem("vbd-rallyball-best", String(best)); } catch {} }
+    $("o-title").textContent = record ? "New best!" : "Game over";
+    $("o-text").textContent = `You scored ${score.toLocaleString()}.${record ? "" : ` Your best is ${best.toLocaleString()}.`}`;
+    $("start").textContent = "Play again"; $("overlay").hidden = false; $("start").focus(); hud();
+    $("status").textContent = `Game over: ${score.toLocaleString()}.`;
+  }
+
+  // ---------- controls ----------
+  const active = new Map();   // pointer id -> side
+  function sideOf(e) { const r = cv.getBoundingClientRect(); return (e.clientX - r.left) < r.width / 2 ? 0 : 1; }
+  function syncFlippers() { flippers[0].on = [...active.values()].includes(0) || keys.l; flippers[1].on = [...active.values()].includes(1) || keys.r; }
+  const keys = { l: false, r: false };
+  cv.addEventListener("pointerdown", e => { if (!playing) return; e.preventDefault(); cv.setPointerCapture?.(e.pointerId);
+    if (ball && ball.inLane && ball.vy === 0) { charging = true; charge = 0; return; }
+    active.set(e.pointerId, sideOf(e)); syncFlippers(); });
+  const up = e => { if (charging) { launch(); return; } active.delete(e.pointerId); syncFlippers(); };
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  addEventListener("keydown", e => {
+    if (e.repeat) return;
+    if (["z", "Z", "ArrowLeft"].includes(e.key)) { keys.l = true; syncFlippers(); e.preventDefault(); }
+    if (["/", "?", "ArrowRight"].includes(e.key)) { keys.r = true; syncFlippers(); e.preventDefault(); }
+    if (e.key === " ") { e.preventDefault(); if (!playing) start(); else if (ball && ball.inLane && ball.vy === 0) { charging = true; charge = 0; } }
+  });
+  addEventListener("keyup", e => {
+    if (["z", "Z", "ArrowLeft"].includes(e.key)) { keys.l = false; syncFlippers(); }
+    if (["/", "?", "ArrowRight"].includes(e.key)) { keys.r = false; syncFlippers(); }
+    if (e.key === " " && charging) launch();
+  });
+  $("start").onclick = start;
+  hud(); requestAnimationFrame(t => { last = t; frame(t); });
+  window.__pinball = { get state() { return { score, balls, mult, playing, saved, ball: ball && { ...ball }, targets: targets.map(t => t.down) }; },
+    place(x, y, vx, vy) { ball = { x, y, vx, vy, inLane: false }; launchedAt = performance.now(); }, launch(c = 1) { charge = c; launch(); },
+    drainNow() { if (ball) ball.y = H + 40; }, flip(i, on) { flippers[i].on = on; } };   // for testing
+})();
+</script>
+</body>
+</html>

@@ -2,11 +2,14 @@
 // To add a field later: add it to the list here and in home_base.py. Old rows simply don't have it yet.
 // Every table also has the COMMON columns, which make syncing between devices safe.
 
-export const APP_VERSION = "v1.15";
+export const APP_VERSION = "v1.16";
 export const MAKER = "Volleyball Digrali dgr-0b1e-ace5";   // written into every sync file
 
 // "What's new" notes, newest first. Shown once after an update, and any time by tapping the version number.
 export const RELEASE_NOTES = [
+  ["v1.16", ["New in Games: Rally Ball, a volleyball pinball game. Hit the bumpers, spell ACE for a bonus multiplier, and roll through the Setter lane. Three balls, and it keeps your best score.",
+             "Passer is harder: a smaller platform, tighter passing zones, and floaters that move a lot more."]],
+  ["v1.15.1", ["The main menu has a Games menu with both games: Passer, and the Side-out word game, which is back."]],
   ["v1.15", ["New game on the main menu: Passer. Drag to move your passer and take serves: floaters wobble and drift, jump serves come in fast. A 3 or 2 pass wins the rally, a 1 or an ace goes to them. First to 15, with your passing average at the end.",
              "The word game Side-out has left the main menu."]],
   ["v1.14.1", ["On iPhone, the top of the screen stays below the time and battery even after moving between the Team app, the main menu and the game.",

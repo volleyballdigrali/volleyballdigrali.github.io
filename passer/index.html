@@ -75,7 +75,7 @@ canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 9 / 13; bor
 </head>
 <body>
 <header><div class="in">
-  <a href="../">‹ Home menu</a>
+  <a href="../games/">‹ Games</a>
   <h1>Passer</h1>
 </div></header>
 
@@ -111,7 +111,7 @@ canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 9 / 13; bor
   const NET = 92, END = H - 34, SIDE = 30, ATTACK = NET + (END - NET) / 3;
   const PY = END - 70;                         // the passer's platform line
   const TARGET = { x: W * 0.64, y: NET + 44 }; // where the setter wants the ball
-  const HALF = 38;                             // half the width of the platform
+  const HALF = 26;                             // half the width of the platform
   let you = 0, them = 0, tally = [0, 0, 0, 0], playing = false, paused = false;
   let px = W / 2, goal = W / 2, keys = { l: false, r: false };
   let serve = null, pass = null, wait = 0, rallies = 0, last = 0, flash = null;
@@ -180,12 +180,12 @@ canvas { display: block; width: 100%; max-width: 100%; aspect-ratio: 9 / 13; bor
     const sx = SIDE + 30 + Math.random() * (W - 2 * SIDE - 60);
     const land = SIDE + 26 + Math.random() * (W - 2 * SIDE - 52);
     const dur = jump ? 1.05 - level * 0.25 : 1.9 - level * 0.6;         // seconds from contact to the passer
-    const drift = jump ? 0 : (Math.random() < 0.6 ? (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 22 * (0.5 + level)) : 0);
-    serve = { sx, x: sx, y: 34, h: 0.6, land, drift, jump, dur, t: 0, spin: 0, wob: jump ? 0 : 5 + level * 6 };
+    const drift = jump ? 0 : (Math.random() < 0.8 ? (Math.random() < 0.5 ? -1 : 1) * (22 + Math.random() * 34 * (0.5 + level)) : 0);
+    serve = { sx, x: sx, y: 34, h: 0.6, land, drift, jump, dur, t: 0, spin: 0, wob: jump ? 0 : 8 + level * 9 };
     pass = null;
     $("status").textContent = jump ? "Jump serve!" : drift ? "Floater: watch it move." : "Serve.";
   }
-  function rate(dx) { const a = Math.abs(dx); return a <= 9 ? 3 : a <= 22 ? 2 : a <= HALF + 4 ? 1 : 0; }
+  function rate(dx) { const a = Math.abs(dx); return a <= 5 ? 3 : a <= 14 ? 2 : a <= HALF + 4 ? 1 : 0; }
   function contact() {
     const dx = serve.x - px, r = rate(dx);
     tally[r === 0 ? 3 : 3 - r]++;

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volleyball Digrali Games</title>
+<!-- Keeps the page below the iPhone's time and battery. Some iPhones lose the solid status bar after moving between pages
+     and report its height as 0, so this measures for itself and adds the room when needed (Home Screen app only). -->
+<script>(function(){try{
+  var sa=navigator.standalone||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);if(!sa)return;
+  var d=document.documentElement;
+  function fix(){
+    var t=document.createElement("div");t.style.cssText="position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    d.appendChild(t);var inset=t.offsetHeight;t.remove();
+    var portrait=innerHeight>innerWidth, sh=Math.max(screen.height,screen.width);
+    var under=portrait&&inset===0&&innerHeight>=sh-2;   // the page starts at the very top of the screen, under the clock
+    d.style.setProperty("--top-fix",under?(sh>=852?"59px":sh>=812?"47px":"20px"):"0px");
+  }
+  fix();addEventListener("resize",fix);addEventListener("pageshow",fix);addEventListener("orientationchange",function(){setTimeout(fix,300)});
+}catch(e){}})();</script>
+
+<meta name="theme-color" content="#17181b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="icon" href="../team/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Same look as the tools, in the club colours: black header, light-gray page, one card per tool, red buttons. */
+:root {
+  --bg: #eef0f1; --surface: #ffffff; --ink: #18191c; --muted: #5f636a; --line: #d9dbde;
+  --head: #17181b; --head-ink: #f1f1f2; --accent: #c8102e;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --font-body: "Barlow", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #111214; --surface: #1c1d20; --ink: #ececee; --muted: #9a9ea6; --line: #2f3135;
+          --head: #0b0b0c; --head-ink: #ececee; --accent: #e23a50; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.5; }
+header { background: var(--head); color: var(--head-ink);
+         padding-block: calc(28px + max(env(safe-area-inset-top, 0px), var(--top-fix, 0px))) 28px;
+         padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+header .in, main { max-width: 760px; margin: 0 auto; }
+h1 { margin: 0; font-family: var(--font-display); font-size: 40px; font-weight: 700; letter-spacing: .02em;
+     text-transform: uppercase; line-height: 1.05; text-wrap: balance; }
+header p { margin: 6px 0 0; opacity: .8; }
+main { padding-block: 24px 48px; padding-left: max(20px, env(safe-area-inset-left, 0px));
+       padding-right: max(20px, env(safe-area-inset-right, 0px)); display: grid; gap: 14px; }
+.tool { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: center;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px;
+        color: inherit; text-decoration: none; }
+.tool:hover { border-color: var(--accent); }
+.tool:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tool img { width: 64px; height: 64px; border-radius: 14px; display: block; }
+.tool h2 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.1; }
+.tool p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.go { font-family: var(--font-display); font-weight: 600; font-size: 18px; letter-spacing: .04em; text-transform: uppercase;
+      background: var(--accent); color: #fff; border-radius: 10px; padding: 10px 16px; white-space: nowrap; }
+.ver { font-size: 12px; opacity: .7; margin-left: 4px; white-space: nowrap; }
+[hidden] { display: none !important; }
+.update { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: center; gap: 12px;
+          background: var(--head); color: var(--head-ink); font-weight: 600;
+          padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+          padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.update button { font: inherit; font-size: 15px; background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.tip { color: var(--muted); font-size: 14px; margin: 8px 0 0; max-width: 65ch; }
+.tip.moved { color: inherit; font-size: 15px; border-left: 4px solid var(--accent); padding: 8px 12px; margin: 0 0 12px; }
+@media (max-width: 520px) {
+  h1 { font-size: 32px; }
+  .tool { grid-template-columns: 52px minmax(0, 1fr); }
+  .tool img { width: 52px; height: 52px; }
+  .go { grid-column: 1 / -1; text-align: center; }
+}
+</style>
+<style>
+header .back { display: inline-block; color: var(--head-ink); text-decoration: none; font-weight: 600; font-size: 15px; padding: 6px 10px; margin-bottom: 12px;
+               border: 1px solid color-mix(in srgb, var(--head-ink) 35%, transparent); border-radius: 8px; }
+</style>
+</head>
+<body>
+<header><div class="in">
+  <a class="back" href="../">‹ Home menu</a>
+  <h1>Games</h1>
+  <p>Quick volleyball games for a few minutes between matches.</p>
+</div></header>
+<main>
+  <a class="tool" href="../passer/">
+    <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317181b%22/%3E%3Crect%20x%3D%228%22%20y%3D%2214%22%20width%3D%2248%22%20height%3D%223%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2240%22%20cy%3D%2228%22%20r%3D%227%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%222.5%22/%3E%3Crect%20x%3D%2216%22%20y%3D%2244%22%20width%3D%2230%22%20height%3D%226%22%20rx%3D%223%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2229%22%20y%3D%2244%22%20width%3D%224%22%20height%3D%226%22%20fill%3D%22%23c8102e%22/%3E%3C/svg%3E" alt="">
+    <div>
+      <h2>Passer</h2>
+      <p>Move your passer under the serve and pass it to the setter. A 3 or 2 wins the rally. First to 15.</p>
+    </div>
+    <span class="go">Play</span>
+  </a>
+  <a class="tool" href="../game/">
+    <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317181b%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2227%22%20r%3D%2215%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M22%2018c6%204%208%2012%206%2020M42%2018c-6%204-8%2012-6%2020%22%20stroke%3D%22%238b9096%22%20stroke-width%3D%223%22%20fill%3D%22none%22/%3E%3Cpath%20d%3D%22M14%2050h8M26%2050h8M38%2050h8M50%2050h4%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" alt="">
+    <div>
+      <h2>Side-out</h2>
+      <p>Guess the word one letter at a time. Solve it in 6 tries to win the rally. First to 5.</p>
+    </div>
+    <span class="go">Play</span>
+  </a>
+  <a class="tool" href="../pinball/">
+    <img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%2317181b%22/%3E%3Ccircle%20cx%3D%2222%22%20cy%3D%2222%22%20r%3D%227%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2242%22%20cy%3D%2222%22%20r%3D%227%22%20fill%3D%22%23fff%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%222.5%22/%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2234%22%20r%3D%224%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M12%2050l12%204M52%2050l-12%204%22%20stroke%3D%22%23c8102e%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" alt="">
+    <div>
+      <h2>Rally Ball</h2>
+      <p>Volleyball pinball: hit the bumpers, spell ACE for a bonus multiplier, and keep the ball alive. Three balls.</p>
+    </div>
+    <span class="go">Play</span>
+  </a>
+</main>
+</body>
+</html>
