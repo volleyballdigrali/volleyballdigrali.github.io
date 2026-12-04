@@ -123,7 +123,7 @@ header .pause[hidden] { display: none; }
 (() => {
   const $ = id => document.getElementById(id);
   const cv = $("tbl"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
-  const R = 9, GRAV = 1250, MAXV = 1900, SUB = 10;
+  const R = 9, GRAV = 940, MAXV = 1400, SUB = 10;
   const RED = "#c8102e", INK = "#17181b", GRAY = "#8b9096", WHITE = "#ffffff", FLOOR = "#2a2c30", COURT = "#3a2f24";
 
   // ---------- the table: an original layout ----------
@@ -134,7 +134,7 @@ header .pause[hidden] { display: none; }
   poly([[400, 700], [400, 214]]);                                  // the plunger lane's inner wall
   poly([[50, 640], [50, 532], [128, 612]]);                        // left outlane / inlane divider and guide
   poly([[370, 640], [370, 532], [292, 612]]);                      // right
-  poly([[76, 440], [104, 508]], 1.25); poly([[344, 440], [316, 508]], 1.25);   // slingshots
+  poly([[76, 440], [104, 508]], 1.1); poly([[344, 440], [316, 508]], 1.1);   // slingshots
   poly([[76, 440], [76, 500], [104, 508]], 0.4); poly([[344, 440], [344, 500], [316, 508]], 0.4);
   const bumpers = [{ x: 150, y: 236, r: 24 }, { x: 270, y: 236, r: 24 }, { x: 210, y: 318, r: 24 }].map(b => ({ ...b, lit: 0, done: false }));
   const targets = [{ x: 164, label: "A" }, { x: 210, label: "C" }, { x: 256, label: "E" }].map(t => ({ ...t, y: 110, w: 30, down: false }));
@@ -148,7 +148,7 @@ header .pause[hidden] { display: none; }
   const flippers = [
     { px: 128, py: 612, len: 64, rest: 0.55, up: -0.5, a: 0.55, w: 0, side: 1, key: 0 },
     { px: 292, py: 612, len: 64, rest: 0.55, up: -0.5, a: 0.55, w: 0, side: -1, key: 1 },
-    { px: 384, py: 292, len: 44, rest: 2.65 - Math.PI, up: 1.95 - Math.PI, a: 2.65 - Math.PI, w: 0, side: -1, key: 1 },   // the upper flipper
+    { px: 384, py: 292, len: 44, rest: 0.55, up: -0.5, a: 0.55, w: 0, side: -1, key: 1 },   // the upper flipper, at the same slope as the lower right one
   ];
   const tip = f => [f.px + Math.cos(f.a) * f.len * f.side, f.py + Math.sin(f.a) * f.len];
   const kick = { x: 35, y: 650, lit: true };                       // the left outlane Block
@@ -176,7 +176,7 @@ header .pause[hidden] { display: none; }
   }
   function startMultiball() {
     mission = { dig: false, set: false, spike: false }; multiball = true; add(5000, 210, 300); say("MULTIBALL! +5,000");
-    balls.push({ x: 415, y: 660, vx: 0, vy: -1300, inLane: true, ramp: null, still: 0 });
+    balls.push({ x: 415, y: 660, vx: 0, vy: -1150, inLane: true, ramp: null, still: 0 });
     bumpers.forEach(b => b.done = false); hud();
   }
 
@@ -194,7 +194,7 @@ header .pause[hidden] { display: none; }
   }
   function moveFlippers(dt) {
     for (const f of flippers) {
-      const on = held[f.key], goal = on ? f.up : f.rest, sp = (on ? 34 : 18) * dt, old = f.a;
+      const on = held[f.key], goal = on ? f.up : f.rest, sp = (on ? 30 : 16) * dt, old = f.a;
       f.a = f.a < goal ? Math.min(goal, f.a + sp) : Math.max(goal, f.a - sp); f.w = (f.a - old) / dt;
     }
   }
@@ -216,13 +216,13 @@ header .pause[hidden] { display: none; }
     for (const f of flippers) {
       const [tx, ty] = tip(f);
       const h = hitSegment(b, f.px, f.py, tx, ty, 0.2, (x, y) => [-f.w * (y - f.py), f.w * (x - f.px)]);
-      if (h && Math.abs(f.w) > 4 && held[f.key]) { b.vx += h.nx * 260; b.vy += h.ny * 260; }       // extra pop off a moving flipper
+      if (h && Math.abs(f.w) > 4 && held[f.key]) { b.vx += h.nx * 140; b.vy += h.ny * 140; }       // extra pop off a moving flipper
       if (h && held[f.key] && Math.abs(f.a - f.up) < 0.01 && Math.hypot(b.vx, b.vy) < 260) { b.vx *= 0.9; b.vy *= 0.9; }   // a held flipper catches the ball
     }
     for (const bm of bumpers) {
       const ox = b.x - bm.x, oy = b.y - bm.y, d = Math.hypot(ox, oy);
       if (d < bm.r + R) { const nx = ox / d, ny = oy / d; b.x = bm.x + nx * (bm.r + R); b.y = bm.y + ny * (bm.r + R);
-        const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; } b.vx += nx * 480; b.vy += ny * 480;
+        const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; } b.vx += nx * 330; b.vy += ny * 330;
         if (bm.lit <= 0) { bm.lit = 0.25; add(100, bm.x, bm.y - 30); bm.done = true;
           if (bumpers.every(x => x.done)) complete("dig");
           killSet.add(bm); if (killSet.size === 1) killAt = performance.now();
@@ -234,9 +234,9 @@ header .pause[hidden] { display: none; }
     }
     if (Math.hypot(b.x - lane.x, b.y - lane.y) < lane.r && lane.lit <= 0) { lane.lit = 1.2; add(500, lane.x + 20, lane.y - 26); complete("set"); }
     if (Math.abs(b.x - spinner.x) < 16 && py > spinner.y && b.y <= spinner.y && b.vy < 0) { spinner.spin += Math.min(14, -b.vy / 90); }
-    for (const r of ramps) if (b.vy < -280 && Math.abs(b.x - r.mx) < 20 && py > r.my && b.y <= r.my) {
+    for (const r of ramps) if (b.vy < -240 && Math.abs(b.x - r.mx) < 20 && py > r.my && b.y <= r.my) {
       b.ramp = { ramp: r, t: 0 }; r.lit = 1; add(750, r.mx, r.my + 20); complete("spike"); say("Ramp! SPIKE"); return; }
-    if (kick.lit && b.x < 50 && b.y > kick.y - 10 && b.vy > 0) { b.x = 35; b.y = kick.y - 12; b.vx = 40; b.vy = -1450; kick.lit = false; say("BLOCK! Saved."); }
+    if (kick.lit && b.x < 50 && b.y > kick.y - 10 && b.vy > 0) { b.x = 35; b.y = kick.y - 12; b.vx = 40; b.vy = -1250; kick.lit = false; say("BLOCK! Saved."); }
     if (!b.inLane && Math.hypot(b.vx, b.vy) < 15 && b.y < 560) { b.still += dt; if (b.still > 2) { b.vx += (Math.random() - .5) * 300; b.vy -= 300; b.still = 0; } } else b.still = 0;
   }
   function physics(dt) {
@@ -253,7 +253,7 @@ header .pause[hidden] { display: none; }
   }
   function launch() {
     const b = balls.find(onPlunger); charging = false; if (!b) return;
-    b.vy = -(1000 + Math.min(1, charge) * 700); launchedAt = performance.now(); charge = 0;
+    b.vy = -(820 + Math.min(1, charge) * 520); launchedAt = performance.now(); charge = 0;
   }
 
   // ---------- drawing ----------
