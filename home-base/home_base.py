@@ -29,7 +29,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, quote
 
-VERSION = "1.9.0"
+VERSION = "1.10.0"
 PORT = 8770
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.path.join(HERE, "volleyball.db")
@@ -659,6 +659,10 @@ table.work td,table.work th{text-align:center}table.work td:nth-child(2),table.w
 .filters form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end}.filters label{display:grid;gap:3px;font-size:13px;font-weight:600;color:#5f636a}
 .filters select,.filters input{font:inherit;padding:7px 8px;border:1px solid #c9d1da;border-radius:8px;min-width:130px;background:#fff}
 .filters .tools{margin-top:8px;border-top:1px solid #e3e8ee;padding-top:8px}
+.subnav{display:flex;flex-wrap:wrap;gap:6px}.subnav a{background:#fff;border:1px solid #d9dbde;border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600;text-decoration:none;color:#18191c}
+.subnav a.on{background:#c8102e;border-color:#c8102e;color:#fff}.subnav a:first-child{background:transparent;border-color:transparent;color:#5f636a}
+.rmenu{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}.rmenu a{display:block;background:#fff;border:1px solid #d9dbde;border-radius:12px;padding:14px 16px;text-decoration:none;color:#18191c}
+.rmenu a:hover{border-color:#c8102e}.rmenu b{display:block;font-size:18px;margin-bottom:4px}.rmenu span{color:#5f636a;font-size:14px}.rmenu a.new b::after{content:" New";color:#c8102e;font-size:12px;font-weight:700;vertical-align:super}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}
 .kpi{background:#f3f6f9;border-radius:10px;padding:10px 12px}.kpi b{display:block;font-size:26px}.kpi span{font-size:13px;color:#5f636a}
 .pc-head{display:flex;gap:14px;align-items:center}.pc-num{font-size:40px;font-weight:800;background:#17181b;color:#fff;border-radius:12px;min-width:64px;text-align:center;padding:4px 10px}
@@ -702,10 +706,19 @@ def set_logo(value):
     conn.close()
 
 
-NAV = [("/", "Dashboard"), ("/report/season", "Season stats"), ("/report/players", "Player cards"), ("/report/match", "Match reports"),
-       ("/report/rotations", "Rotations"), ("/report/trends", "Trends"), ("/report/playing", "Playing time"),
-       ("/report/matches", "Match results"), ("/report/schedule", "Schedule"), ("/report/work", "Work"),
+NAV = [("/", "Dashboard"), ("/reports", "Reports"), ("/report/schedule", "Schedule"), ("/report/work", "Work"),
        ("/report/scouting", "Scouting"), ("/report/links", "Links"), ("/coach", "Add a coach")]
+# The Reports tab: its own menu of every report (path, name, what it shows).
+REPORT_MENU = [("/report/summary", "Match summary", "One page per match: the result, the key numbers and who stood out. Ready to print or send."),
+               ("/report/recap", "Tournament recap", "A whole tournament at once: record, match by match, team numbers and player totals."),
+               ("/report/match", "Match reports", "The full box score for a match, set by set, with Copy for email."),
+               ("/report/season", "Season stats", "Every player's totals for the season, or any dates you pick."),
+               ("/report/players", "Player cards", "One player at a time, with gauges and match by match numbers."),
+               ("/report/rotations", "Rotations", "How each rotation scores, on our serve and on theirs."),
+               ("/report/trends", "Trends", "Serving, passing and hitting over time."),
+               ("/report/playing", "Playing time", "Sets and rotations played by each player."),
+               ("/report/matches", "Match results", "Every result and set score in one list.")]
+REPORT_PATHS = {h for h, _, _ in REPORT_MENU}
 
 
 def terms_agreed():
@@ -748,7 +761,11 @@ def terms_page():
 def page(title, body, active=None):
     logo = get_logo()
     img = ("<img src='%s' alt='' class='logo'>" % logo) if logo else ""
-    nav = "".join("<a href='%s'%s>%s</a>" % (h, " class='on'" if h == active else "", n) for h, n in NAV)
+    in_reports = active == "/reports" or active in REPORT_PATHS
+    nav = "".join("<a href='%s'%s>%s</a>" % (h, " class='on'" if h == active or (h == "/reports" and in_reports) else "", n) for h, n in NAV)
+    if active in REPORT_PATHS:   # a report page: the Reports menu stays in reach
+        body = ("<nav class='subnav noprint' aria-label='Reports'><a href='/reports'>All reports</a>%s</nav>" % "".join(
+            "<a href='%s'%s>%s</a>" % (h, " class='on'" if h == active else "", n) for h, n, _ in REPORT_MENU)) + body
     card = ""
     if active != "/terms" and not terms_agreed():   # shown on every page until agreed (and again if the terms change)
         try:
@@ -1756,7 +1773,152 @@ def scouting_report(conn, q):
                show=("dates",), extra=extra, printable=True)
 
 
-REPORTS = {"/report/season": season_report, "/report/players": players_report, "/report/match": match_report,
+
+# ---------- Reports menu ----------
+def reports_menu():
+    items = "".join("<a href='%s'%s><b>%s</b><span>%s</span></a>" % (h, " class='new'" if h in ("/report/summary", "/report/recap") else "", esc(n), esc(d))
+                    for h, n, d in REPORT_MENU)
+    return page("Reports", "<section class='card'><h2>Reports</h2><p class='muted'>Pick a report. Each one can be filtered by team, tournament and dates, "
+                "printed, and downloaded for Excel.</p></section><div class='rmenu'>%s</div>" % items, "/reports")
+
+
+def standouts(ents, by, min_n=5):
+    """Who stood out: best serving, passing and attacking, from players with enough tries. Players by number and name."""
+    rows = []
+    for e in ents:
+        if e["pid"] in by:
+            rows.append((e, tally(by[e["pid"]])))
+    who = lambda e: ("#%s %s" % (e["number"], pname(e))) if e["number"] not in (None, "") else pname(e)
+    out_ = []
+    srv = [r for r in rows if r[1]["serves"] >= min_n and r[1]["srv"] is not None]
+    if srv:
+        e, t = max(srv, key=lambda r: (r[1]["srv"], r[1]["aces"]))
+        out_.append(("Best serving", who(e), "%s%% in, %d aces (%d serves)" % (pct(t["srv"]), t["aces"], t["serves"])))
+    aces = [r for r in rows if r[1]["aces"]]
+    if aces:
+        e, t = max(aces, key=lambda r: r[1]["aces"])
+        out_.append(("Most aces", who(e), "%d" % t["aces"]))
+    ps = [r for r in rows if r[1]["passes"] >= min_n]
+    if ps:
+        e, t = max(ps, key=lambda r: (r[1]["pass"], r[1]["passes"]))
+        out_.append(("Best passing", who(e), "%s average (%d passes)" % (avgf(t["pass"]), t["passes"])))
+    ks = [r for r in rows if r[1]["kills"]]
+    if ks:
+        e, t = max(ks, key=lambda r: (r[1]["kills"], r[1]["hit"] or 0))
+        out_.append(("Most kills", who(e), "%d kills, %s hitting" % (t["kills"], hitf(t["hit"]))))
+    bl = [r for r in rows if r[1]["blocks"]]
+    if bl:
+        e, t = max(bl, key=lambda r: r[1]["blocks"])
+        out_.append(("Most blocks", who(e), halves(t["blocks"])))
+    return out_
+
+
+def team_kpis(acts):
+    t = tally([a for a in acts if a["skill"] != "point"])
+    return [("Serve %", pct(t["srv"])), ("Aces", t["aces"]), ("Pass average", avgf(t["pass"])), ("Kills", t["kills"]),
+            ("Hitting", hitf(t["hit"])), ("Blocks", halves(t["blocks"]))]
+
+
+def point_kpis(acts):
+    pts = [a for a in acts if a["skill"] == "point"]
+    recv = [a for a in pts if a["serving"] == "them"]; srv = [a for a in pts if a["serving"] == "us"]
+    if not pts:
+        return []
+    so = sum(1 for a in recv if a["result"] == "us"); ps = sum(1 for a in srv if a["result"] == "us")
+    return [("Side-out %", pct(100.0 * so / len(recv)) if recv else ""), ("Points on our serve", "%d of %d" % (ps, len(srv)))]
+
+
+def result_text(w, l):
+    return ("Won %d-%d" % (w, l)) if w > l else ("Lost %d-%d" % (w, l)) if l > w else ("%d-%d" % (w, l) if (w or l) else "No set scores")
+
+
+# ---------- Match summary ----------
+def summary_report(conn, q):
+    f = Filt(conn, q)
+    mid = q.get("m", [""])[0] or ""
+    m = conn.execute("SELECT m.*, t.name AS team FROM matches m LEFT JOIN teams t ON t.id = m.team_id WHERE m.id = ? AND m.deleted = 0", (mid,)).fetchone()
+    if not m:
+        ms = list(reversed(f.matches(conn)))
+        ss = set_scores(conn, [x["id"] for x in ms])
+        cols = ["Date", "Team", "Opponent", "Tournament", "Result", "Scores"]
+        rows = []
+        for x in ms:
+            w, l, sc = result_of(ss[x["id"]])
+            rows.append([fmt_date(x["date"]), x["team"], link("/report/summary?" + qs(q, m=x["id"]), "vs " + (x["opponent"] or "?")),
+                         x["event"], result_text(w, l) if (w or l) else "", sc])
+        return out("/report/summary", f, "Match summary", [card("Pick a match", table_block(cols, rows))], [("", cols, rows, None)],
+                   "<p class='muted'>Newest first. Click a match for its one-page summary.</p>")
+    m = dict(m)
+    sets = set_scores(conn, [mid])[mid]
+    w, l, sc = result_of(sets)
+    acts = load_actions(conn, [mid])
+    ents = roster_entries(conn, m["team_id"])
+    by = {}
+    for a in acts:
+        if a["skill"] != "point":
+            by.setdefault(a["player_id"], []).append(a)
+    info = "%s · %s%s%s" % (fmt_date(m["date"]), esc(m["team"]), (" · " + esc(m["event"])) if m["event"] else "", (" · " + esc(m["location"])) if m["location"] else "")
+    head = card(None, "<h2>vs %s</h2><p class='muted'>%s</p>%s" % (esc(m["opponent"] or "?"), info,
+                kpis([("Result", result_text(w, l)), ("Sets", sc or "–")] + point_kpis(acts))))
+    set_cols, set_rows = ["Set", "Us", "Them"], [[s["set_no"], s["us"], s["them"]] for s in sets]
+    so_cols, so_rows = ["", "Player", ""], [[k, n, v] for k, n, v in standouts(ents, by)]
+    body = [head, card("Team numbers", kpis(team_kpis(acts)) if by else "<p class='muted'>No stats recorded for this match.</p>"),
+            card("Stood out", table_block(so_cols, so_rows) if so_rows else "<p class='muted'>Not enough recorded yet to pick standouts.</p>"),
+            card("Set scores", table_block(set_cols, set_rows))]
+    back = "<p class='noprint'><a href='/report/summary?%s'>&lsaquo; All matches</a> &middot; <a href='/report/match?%s'>Full box score</a></p>" % (qs(q, m=""), qs(q))
+    return out("/report/summary", f, "Match summary: vs %s, %s" % (m["opponent"] or "?", fmt_date(m["date"])), body,
+               [("Set scores", set_cols, set_rows, None), ("Stood out", so_cols, so_rows, None),
+                ("Team numbers", [k for k, _ in team_kpis(acts)], [[v for _, v in team_kpis(acts)]], None)], back,
+               hidden={"m": mid}, printable=True)
+
+
+# ---------- Tournament recap ----------
+def recap_report(conn, q):
+    f = Filt(conn, q, need_team=True)
+    if not f.event:   # pick a tournament
+        ms = f.matches(conn)
+        ss = set_scores(conn, [m["id"] for m in ms])
+        ev = {}
+        for m in ms:
+            if m["event"]:
+                e = ev.setdefault(m["event"], {"first": m["date"], "last": m["date"], "n": 0, "w": 0, "l": 0})
+                e["first"] = min(e["first"] or "", m["date"] or ""); e["last"] = max(e["last"] or "", m["date"] or ""); e["n"] += 1
+                sw, sl, _ = result_of(ss[m["id"]])
+                e["w"] += sw > sl; e["l"] += sl > sw
+        cols = ["Tournament", "Dates", "Matches", "Won", "Lost"]
+        rows = [[link("/report/recap?" + qs(q, event=k), k), "%s to %s" % (fmt_date(v["first"]), fmt_date(v["last"])) if v["first"] != v["last"] else fmt_date(v["first"]),
+                 v["n"], v["w"], v["l"]] for k, v in sorted(ev.items(), key=lambda kv: kv[1]["last"] or "", reverse=True)]
+        return out("/report/recap", f, "Tournament recap", [card("Pick a tournament", table_block(cols, rows) if rows else
+                   "<p class='muted'>No tournaments yet. Give matches a tournament name (the Event field) in the Team app.</p>")],
+                   [("", cols, rows, None)], "<p class='muted'>Newest first. A tournament is every match with the same event name.</p>", show=("team",))
+    ms = f.matches(conn)
+    ids = [m["id"] for m in ms]
+    ss = set_scores(conn, ids)
+    acts = load_actions(conn, ids)
+    ents = roster_entries(conn, f.team)
+    mw = ml = sw_ = sl_ = 0
+    mcols, mrows = ["Date", "Opponent", "Result", "Scores"], []
+    for m in ms:
+        w, l, sc = result_of(ss[m["id"]])
+        mw += w > l; ml += l > w; sw_ += w; sl_ += l
+        mrows.append([fmt_date(m["date"]), link("/report/summary?" + qs({}, m=m["id"], team=f.team), "vs " + (m["opponent"] or "?")), result_text(w, l) if (w or l) else "", sc])
+    by = {}
+    for a in acts:
+        if a["skill"] != "point":
+            by.setdefault(a["player_id"], []).append(a)
+    pcols = ["#", "Player"] + STAT_COLS
+    prows = [[e["number"], pname(e)] + stat_vals(tally(by[e["pid"]])) for e in ents if e["pid"] in by]
+    pfoot = ["", "Team"] + stat_vals(tally([a for a in acts if a["skill"] != "point"]))
+    so_cols, so_rows = ["", "Player", ""], [[k, n, v] for k, n, v in standouts(ents, by, min_n=8)]
+    body = [card(None, kpis([("Matches", "%d-%d" % (mw, ml)), ("Sets", "%d-%d" % (sw_, sl_))] + point_kpis(acts) + team_kpis(acts))),
+            card("Match by match", table_block(mcols, mrows)),
+            card("Stood out", table_block(so_cols, so_rows) if so_rows else "<p class='muted'>Not enough recorded yet to pick standouts.</p>"),
+            card("Player totals", table_block(pcols, prows, pfoot))]
+    return out("/report/recap", f, "Tournament recap: %s" % f.event, body,
+               [("Match by match", mcols, mrows, None), ("Stood out", so_cols, so_rows, None), ("Player totals", pcols, prows, pfoot)],
+               "<p class='noprint'><a href='/report/recap?%s'>&lsaquo; All tournaments</a></p>" % qs(q, event=""), printable=True)
+
+REPORTS = {"/report/summary": summary_report, "/report/recap": recap_report, "/report/season": season_report, "/report/players": players_report, "/report/match": match_report,
            "/report/rotations": rotations_report, "/report/trends": trends_report, "/report/playing": playing_report,
            "/report/matches": results_report, "/report/schedule": schedule_report, "/report/work": work_report,
            "/report/scouting": scouting_report}
@@ -2048,6 +2210,8 @@ class Handler(BaseHTTPRequestHandler):
                 if r[0] == "csv":   # with a BOM so Excel reads accents and dashes correctly
                     return self.send("\ufeff" + r[2], "text/csv; charset=utf-8", extra={"Content-Disposition": 'attachment; filename="%s"' % r[1]})
                 return self.send(r[1])
+            if u.path == "/reports":
+                return self.send(reports_menu())
             if u.path == "/terms":
                 return self.send(terms_page())
             if u.path == "/coach":
