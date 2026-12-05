@@ -116,14 +116,14 @@ header .pause[hidden] { display: none; }
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <p class="how">Flip with the left and right side of the table. Hold a flipper up to catch the ball, then let go and flip to aim.
     <b>Dig</b>: hit all three bumpers. <b>Set</b>: roll through the Setter lane. <b>Spike</b>: make a ramp shot. Light all three for <b>Multiball</b>.
-    Knock down <b>A C E</b> for a bonus multiplier. The left <b>Block</b> kicks a draining ball back while it's lit. On a computer: Z or ← and / or → to flip, Space to launch, P to pause.</p>
+    Knock down <b>A C E</b> for a bonus multiplier. The left <b>Block</b> kicks a draining ball back while it's lit. A ball lost in the first 5 seconds after a launch is always saved, and once a game a ball lost a little later comes back as a <b>Side-out</b>. On a computer: Z or ← and / or → to flip, Space to launch, P to pause.</p>
 </main>
 
 <script>
 (() => {
   const $ = id => document.getElementById(id);
   const cv = $("tbl"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
-  const R = 9, GRAV = 940, MAXV = 1400, SUB = 10;
+  const R = 9, GRAV = 940, MAXV = 1500, SUB = 10;
   const RED = "#c8102e", INK = "#17181b", GRAY = "#8b9096", WHITE = "#ffffff", FLOOR = "#2a2c30", COURT = "#3a2f24";
 
   // ---------- the table: an original layout ----------
@@ -152,6 +152,7 @@ header .pause[hidden] { display: none; }
   ];
   const tip = f => [f.px + Math.cos(f.a) * f.len * f.side, f.py + Math.sin(f.a) * f.len];
   const kick = { x: 35, y: 650, lit: true };                       // the left outlane Block
+  const GATE = [400, 204, 430, 168, 0.4];                           // one-way gate: closes the launch lane once the ball is out
 
   // ---------- state ----------
   let balls = [], ballsLeft = 3, score = 0, mult = 1, best = 0, playing = false, paused = false, saved = false;
@@ -213,6 +214,7 @@ header .pause[hidden] { display: none; }
     if (b.inLane && b.x < 400) b.inLane = false;
     if (b.inLane && b.y > 660) { b.y = 660; b.vy = 0; b.vx = 0; return; }
     for (const w of walls) hitSegment(b, ...w);
+    if (!b.inLane) hitSegment(b, ...GATE);
     for (const f of flippers) {
       const [tx, ty] = tip(f);
       const h = hitSegment(b, f.px, f.py, tx, ty, 0.2, (x, y) => [-f.w * (y - f.py), f.w * (x - f.px)]);
@@ -246,14 +248,16 @@ header .pause[hidden] { display: none; }
     if (gone.length) { balls = balls.filter(b => b.y <= H + 30); if (!balls.length) drain(); else if (balls.length === 1 && multiball) { multiball = false; say("Multiball over."); } }
   }
   function drain() {
-    if (performance.now() - launchedAt < 8000 && !saved) { saved = true; say("Side-out! Ball returned."); plungerBall(); return; }
+    const since = performance.now() - launchedAt;
+    if (since < 5000) { say("Ball saved!"); plungerBall(); return; }                                  // every launch: 5-second ball save
+    if (since < 12000 && !saved) { saved = true; say("Side-out! Ball returned."); plungerBall(); return; }   // once a game
     ballsLeft--; mult = 1; killSet.clear(); multiball = false;
     if (ballsLeft <= 0) { over(); return; }
     kick.lit = true; say(`Ball ${4 - ballsLeft}.`); plungerBall();
   }
   function launch() {
     const b = balls.find(onPlunger); charging = false; if (!b) return;
-    b.vy = -(820 + Math.min(1, charge) * 520); launchedAt = performance.now(); charge = 0;
+    b.vy = -(1120 + Math.min(1, charge) * 330);   // even a quick tap clears the lane launchedAt = performance.now(); charge = 0;
   }
 
   // ---------- drawing ----------
@@ -271,6 +275,7 @@ header .pause[hidden] { display: none; }
       g.beginPath(); g.moveTo(...r.path[0]); for (const p of r.path.slice(1)) g.lineTo(...p); g.stroke();
       g.fillStyle = r.lit > 0 ? RED : "rgba(255,255,255,.8)"; g.font = "700 13px Barlow Condensed, sans-serif"; g.textAlign = "center";
       g.fillText("RAMP", r.mx, r.my + 22); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 3; g.beginPath(); g.moveTo(r.mx - 16, r.my); g.lineTo(r.mx + 16, r.my); g.stroke(); }
+    if (!balls.some(x => x.inLane)) { g.strokeStyle = WHITE; g.lineWidth = 4; g.lineCap = "round"; g.beginPath(); g.moveTo(GATE[0], GATE[1]); g.lineTo(GATE[2], GATE[3]); g.stroke(); }
     for (const w of walls) { g.strokeStyle = w[4] > 1 ? RED : GRAY; g.lineWidth = w[4] > 1 ? 7 : 5; g.lineCap = "round"; g.beginPath(); g.moveTo(w[0], w[1]); g.lineTo(w[2], w[3]); g.stroke(); }
     // Setter lane, spinner, ACE, kickback
     g.strokeStyle = lane.lit > 0 ? RED : "rgba(255,255,255,.5)"; g.lineWidth = 3; g.setLineDash([5, 5]); g.beginPath(); g.arc(lane.x, lane.y, lane.r, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
@@ -366,7 +371,7 @@ header .pause[hidden] { display: none; }
     get state() { const b = balls[0]; return { score, balls: ballsLeft, count: balls.length, mult, playing, paused, saved, multiball, mission: { ...mission }, kick: kick.lit,
       ball: b && { x: b.x, y: b.y, vx: b.vx, vy: b.vy, ramp: !!b.ramp }, targets: targets.map(t => t.down) }; },
     place(x, y, vx, vy) { balls = [{ x, y, vx, vy, inLane: false, ramp: null, still: 0 }]; launchedAt = performance.now(); },
-    launch(c = 1) { charge = c; launch(); }, flip(i, on) { held[i] = on; }, pause: setPause,
+    launch(c = 1) { charge = c; launch(); }, flip(i, on) { held[i] = on; }, pause: setPause, age(ms) { launchedAt = performance.now() - ms; },
     flipperTip(i) { return tip(flippers[i]); },
   };
 })();

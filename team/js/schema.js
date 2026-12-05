@@ -2,11 +2,12 @@
 // To add a field later: add it to the list here and in home_base.py. Old rows simply don't have it yet.
 // Every table also has the COMMON columns, which make syncing between devices safe.
 
-export const APP_VERSION = "v1.16.2";
+export const APP_VERSION = "v1.16.3";
 export const MAKER = "Volleyball Digrali dgr-0b1e-ace5";   // written into every sync file
 
 // "What's new" notes, newest first. Shown once after an update, and any time by tapping the version number.
 export const RELEASE_NOTES = [
+  ["v1.16.3", ["Rally Ball: a gate closes the launch lane once the ball is in play, every launch clears the lane, and a ball lost in the first 5 seconds is always saved."]],
   ["v1.16.2", ["Rally Ball: the ball moves more slowly, and the upper flipper sits at the same angle as the lower right one."]],
   ["v1.16.1", ["Rally Ball: stronger flippers that can catch the ball, two ramps, a spinner, an upper flipper, the Block kickback, and Dig, Set and Spike missions that start Multiball. A Pause button lets you resume, restart or quit."]],
   ["v1.16", ["New in Games: Rally Ball, a volleyball pinball game. Hit the bumpers, spell ACE for a bonus multiplier, and roll through the Setter lane. Three balls, and it keeps your best score.",
